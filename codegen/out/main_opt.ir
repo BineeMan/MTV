@@ -1,0 +1,14 @@
+func main(a: int) returns (r: int) {
+  t1 = a + 6
+  b = t1
+  t2 = b > 10
+  jump_if_false t2, if_else_0
+  t3 = b - 5
+  t4 = t3
+  r = t4
+  jump if_end_1
+  if_else_0:
+  r = 0
+  if_end_1:
+  return [r]
+}

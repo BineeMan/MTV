@@ -1,5 +1,3 @@
-
-
 import type {
     ModuleNode,
     FunctionDeclNode,
@@ -346,7 +344,7 @@ export class IRGenerator {
 
     private createTemp(type?: VarType): IRTempOperand {
         if (type === undefined) {
-            return { kind: "temp", id: this.tempCounter++};
+            return { kind: "temp", id: this.tempCounter++ };
         } else {
             return { kind: "temp", id: this.tempCounter++, type };
         }
