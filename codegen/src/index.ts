@@ -14,30 +14,24 @@ import { InterferencePrinter } from "./Optimization/InterferencePrinter.js";
 import { LocalOptimizer } from "./Optimization/LocalOptimizer.js";
 import { RegisterAllocator } from "./Optimization/RegisterAllocator.js";
 
-// Импорты компонентов пайплайна W4
-
-// 1. Инициализация лексера
 const skipTokens = new Set([TokenType.COMMENT, TokenType.WS]);
 const lexer = new LexerEngine(rulesFunny, asciiAlphabet, skipTokens);
 
-// Пример тестовой программы с вычислениями, ветвлением и константами
 const code = `
-main(a: int) returns r: int {
-    b = a + 2 * 3;
-    if (b > 10) {
-        r = b - 5 + 0;
-    } else {
-        r = 0;
+    main(a: int) returns r: int {
+        b = a + 2 * 3;
+        if (b > 10) {
+            r = b - 5 + 0;
+        } else {
+            r = 0;
+        }
     }
-}
-`;
+    `;
 
-// 2. Лексический и синтаксический анализ (AST)
 const tokens = lexer.tokenize(code);
 const funnyParser = new FunnyParser(tokens);
 const ast = funnyParser.parse();
 
-// 3. Инициализация модулей пайплайна
 const irGenerator = new IRGenerator();
 const cfgBuilder = new CFGBuilder();
 const optimizer = new LocalOptimizer({
@@ -47,13 +41,11 @@ const optimizer = new LocalOptimizer({
 });
 const allocator = new RegisterAllocator();
 
-// Папка для вывода сохраненных файлов
 const outputDir = path.resolve(process.cwd(), "codegen/out");
 if (!fs.existsSync(outputDir)) {
     fs.mkdirSync(outputDir, { recursive: true });
 }
 
-// 4. Запуск генерации IR
 const irFunctions = irGenerator.generateModule(ast);
 
 for (const fn of irFunctions) {

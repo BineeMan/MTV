@@ -16,7 +16,9 @@ export class RegisterAllocator {
         const graph = new Map<string, Set<string>>();
 
         const addNode = (node: string) => {
-            if (!graph.has(node)) graph.set(node, new Set());
+            if (!graph.has(node)) {
+                graph.set(node, new Set());
+            }
         };
 
         const addEdge = (u: string, v: string) => {

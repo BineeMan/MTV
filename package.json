@@ -13,7 +13,8 @@
     "test": "vitest",
     "test_lexer": "vitest run lexer",
     "test_parser": "vitest run parser",
-    "test_semantics": "vitest run semantics"
+    "test_semantics": "vitest run semantics",
+    "test_codegen": "vitest run codegen"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
