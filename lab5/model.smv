@@ -1,0 +1,33 @@
+MODULE main
+VAR
+  state : {s0, s1, s2, s3};
+
+ASSIGN
+  init(state) := s0;
+  next(state) := case
+    state = s0 : s1;
+    state = s1 : {s1, s2};
+    state = s2 : s0;
+    state = s3 : s3;
+  esac;
+
+DEFINE
+  idle  := (state = s0);
+  req   := (state = s1);
+  ack   := (state = s2);
+  error := (state = s3);
+
+-- 1. Безопасность (LTL): система никогда не попадает в состояние ошибки
+LTLSPEC G !error
+
+-- 2. Безопасность (LTL): взаимное исключение режимов (в каждый момент истинен ровно один атом)
+LTLSPEC G ((idle & !req & !ack & !error) | (!idle & req & !ack & !error) | (!idle & !req & ack & !error) | (!idle & !req & !ack & error))
+
+-- 3. Безопасность (LTL): подтверждение не приходит сразу после ожидания без фазы запроса
+LTLSPEC G (idle -> X !ack)
+
+-- 4. Живость (LTL): каждый отправленный запрос рано или поздно получает подтверждение
+LTLSPEC G (req -> F ack)
+
+-- 5. Живость (CTL): во всех достижимых состояниях после запроса на всех путях неизбежно наступит ответ
+CTLSPEC AG (req -> AF ack)

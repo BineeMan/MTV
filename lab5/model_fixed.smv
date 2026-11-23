@@ -1,0 +1,24 @@
+MODULE main
+VAR
+  state : {s0, s1, s2, s3};
+
+ASSIGN
+  init(state) := s0;
+  next(state) := case
+    state = s0 : s1;
+    state = s1 : s2;
+    state = s2 : s0;
+    state = s3 : s3;
+  esac;
+
+DEFINE
+  idle  := (state = s0);
+  req   := (state = s1);
+  ack   := (state = s2);
+  error := (state = s3);
+
+LTLSPEC G !error
+LTLSPEC G ((idle & !req & !ack & !error) | (!idle & req & !ack & !error) | (!idle & !req & ack & !error) | (!idle & !req & !ack & error))
+LTLSPEC G (idle -> X !ack)
+LTLSPEC G (req -> F ack)
+CTLSPEC AG (req -> AF ack)
