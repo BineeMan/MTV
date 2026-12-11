@@ -49,10 +49,13 @@ export class LocalOptimizer {
                 if (inst.kind === "assign" && inst.src.kind === "const") {
                     const key = this.getOperandKey(inst.target);
                     env.set(key, inst.src.value);
-                } else if (inst.kind === "assign" || inst.kind === "binary" || inst.kind === "unary") {
-                    // Если переменная/temp перезаписывается не-константой, сбрасываем знание о ней
+                } else if (inst.kind === "assign" || inst.kind === "binary" || inst.kind === "unary" || inst.kind === "array_get") {
                     const key = this.getOperandKey(inst.target);
                     env.delete(key);
+                } else if (inst.kind === "call") {
+                    for (const t of inst.targets) {
+                        env.delete(this.getOperandKey(t));
+                    }
                 }
 
                 newInstructions.push(inst);

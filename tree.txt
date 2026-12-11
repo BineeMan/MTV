@@ -1,0 +1,95 @@
+.
+├── codegen
+│   ├── out
+│   │   ├── main_cfg_opt.dot
+│   │   ├── main_cfg_opt.png
+│   │   ├── main_cfg_raw.dot
+│   │   ├── main_cfg_raw.png
+│   │   ├── main_interference.dot
+│   │   ├── main_interference.png
+│   │   ├── main_opt.ir
+│   │   └── main_raw.ir
+│   ├── README.md
+│   ├── src
+│   │   ├── CFG
+│   │   │   ├── CFGBuilder.ts
+│   │   │   ├── CFGPrinter.ts
+│   │   │   └── CFG.ts
+│   │   ├── index.ts
+│   │   ├── IR
+│   │   │   ├── IRGenerator.ts
+│   │   │   ├── IRPrinter.ts
+│   │   │   └── IR.ts
+│   │   └── Optimization
+│   │       ├── InterferencePrinter.ts
+│   │       ├── LivenessAnalyzer.ts
+│   │       ├── LocalOptimizer.ts
+│   │       └── RegisterAllocator.ts
+│   ├── test
+│   └── tests
+│       └── codegen.test.ts
+├── Errors
+│   └── Errors.ts
+├── funny.md
+├── global
+│   └── GlobalVars.ts
+├── lab5
+│   ├── log_fixed.txt
+│   ├── log_initial.txt
+│   ├── model_fixed.smv
+│   ├── model.smv
+│   ├── README.md
+│   └── REPORT.md
+├── lab6
+│   ├── hw6_check.py
+│   └── README.md
+├── lexer
+│   ├── README.md
+│   ├── src
+│   │   ├── DFA
+│   │   │   ├── DFAMinimizer.ts
+│   │   │   ├── DFAState.ts
+│   │   │   └── SubsetConstruction.ts
+│   │   ├── index.ts
+│   │   ├── LexerEngine.ts
+│   │   ├── NFA
+│   │   │   ├── NFAFragment.ts
+│   │   │   └── NfaState.ts
+│   │   ├── RegexParser
+│   │   │   ├── RegexNodes.ts
+│   │   │   └── RegexParser.ts
+│   │   └── Types
+│   │       ├── Token.ts
+│   │       ├── TokenType.ts
+│   │       └── TransitionTableExport.ts
+│   └── test
+│       └── lexer.test.ts
+├── package.json
+├── package-lock.json
+├── parser
+│   ├── src
+│   │   ├── Ast
+│   │   │   ├── AstNodes.ts
+│   │   │   └── FunnyParser.ts
+│   │   ├── grammar.ebnf
+│   │   └── index.ts
+│   └── test
+│       ├── parser.test.ts
+│       └── __snapshots__
+│           └── parser.test.ts.snap
+├── README.md
+├── semantics
+│   ├── README.md
+│   ├── src
+│   │   ├── index.ts
+│   │   └── semantic_check
+│   │       ├── SemanticAnalyzer.ts
+│   │       ├── SemanticError.ts
+│   │       ├── Symbols.ts
+│   │       └── SymbolTable.ts
+│   └── test
+│       └── semantics.test.ts
+├── temp
+│   └── 1.ts
+├── tree.txt
+└── tsconfig.json

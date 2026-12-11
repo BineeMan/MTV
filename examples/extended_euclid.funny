@@ -1,0 +1,26 @@
+egcd(a: int, b: int)
+    requires a >= 0 and b >= 0
+    returns g: int, x: int, y: int
+    ensures a * x + b * y == g
+    uses q, rem, g1, x1, y1
+{
+    if (b == 0) {
+        g = a;
+        x = 1;
+        y = 0;
+    } else {
+        q = a / b;
+        rem = a - q * b;
+        g1, x1, y1 = egcd(b, rem);
+        g = g1;
+        x = y1;
+        y = x1 - q * y1;
+    }
+}
+
+main() returns g: int, x: int, y: int
+{
+    // 35 * 1 + 15 * (-2) = 5
+    g, x, y = egcd(35, 15);
+    assert 35 * x + 15 * y == g;
+}

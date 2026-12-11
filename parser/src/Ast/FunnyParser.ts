@@ -143,7 +143,7 @@ export class FunnyParser {
         const name = this.expect(TokenType.IDENT, undefined, "Expected var name");
         this.expect(TokenType.OPERATOR, ":");
         const varType: VarType = this.parseVarType();
-        return { name: name.value, varType: varType, position: pos };
+        return { type: "VarDef", name: name.value, varType: varType, position: pos };
     }
 
     private parseLocalVarDefList(): LocalVarDef[] {
@@ -418,10 +418,20 @@ export class FunnyParser {
             return this.parseQuantifier();
         }
 
-        if (this.match(TokenType.OPERATOR, "(")) {
-            const expr = this.parseLogic();
-            this.expect(TokenType.OPERATOR, ")");
-            return expr;
+        if (this.check(TokenType.OPERATOR, "(")) {
+            const savedPos = this.current;
+            try {
+                this.advance(); // consume '('
+                const logicExpr = this.parseLogic();
+                this.expect(TokenType.OPERATOR, ")");
+                const nextVal = this.peek().value;
+                if (!["+", "-", "*", "/"].includes(nextVal) && !this.isComparisonOp(nextVal)) {
+                    return logicExpr;
+                }
+            } catch {
+                // Скобка относится к арифметическому выражению, например (i / 2) * 2 == i
+            }
+            this.current = savedPos;
         }
 
         const expr = this.parseExpr();
@@ -468,7 +478,7 @@ export class FunnyParser {
         return {
             type: "Quantifier",
             quantifier,
-            variable: { name: varName, varType: varType, position: pos },
+            variable: { type: "VarDef", name: varName, varType: varType, position: pos },
             predicate,
             position: token.position,
         };

@@ -23,7 +23,7 @@ describe("Parser - Positive Scenarios", () => {
         expect(ast.functions).toHaveLength(1);
         expect(ast.functions[0]!.name).toBe("main");
         expect(ast.functions[0]!.params).toEqual([]);
-        expect(ast.functions[0]!.returns).toEqual([{ name: "r", varType: "int", position: 15 }]);
+        expect(ast.functions[0]!.returns).toEqual([{ type: "VarDef", name: "r", varType: "int", position: 15 }]);
     });
 
     it("1.2 Функция с контрактами (requires, ensures), локальными переменными и циклом с инвариантом", () => {

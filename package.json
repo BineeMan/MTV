@@ -14,7 +14,9 @@
     "test_lexer": "vitest run lexer",
     "test_parser": "vitest run parser",
     "test_semantics": "vitest run semantics",
-    "test_codegen": "vitest run codegen"
+    "test_codegen": "vitest run codegen",
+    "compile": "tsx codegen/src/cli.ts",
+    "test_jvm": "vitest run codegen/tests/jvm.test.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -5,6 +5,7 @@ import type {
     ExpressionNode,
     LogicNode,
     VarType,
+    FormulaDeclNode,
 } from "../../../parser/src/Ast/AstNodes.js";
 
 import type {
@@ -20,27 +21,61 @@ export class IRGenerator {
     private tempCounter = 0;
     private labelCounter = 0;
 
+    private varTypes = new Map<string, VarType>();
+    private functionReturnTypes = new Map<string, VarType[]>();
+
+    private formulas = new Map<string, FormulaDeclNode>();
+    private formulaEnv: Map<string, IROperand> | null = null;
+
     public generateModule(module: ModuleNode): IRFunction[] {
+        this.functionReturnTypes.clear();
+        this.functionReturnTypes.set("length", ["int"]);
+        this.functionReturnTypes.set("set", ["int[]"]);
+
+        this.formulas.clear();
+        for (const formula of module.formulas) {
+            this.formulas.set(formula.name, formula);
+        }
+
+        for (const fn of module.functions) {
+            this.functionReturnTypes.set(
+                fn.name,
+                fn.returns.map((r) => r.varType)
+            );
+        }
+
         return module.functions.map((fn) => this.generateFunction(fn));
     }
 
     public generateFunction(func: FunctionDeclNode): IRFunction {
         this.tempCounter = 0;
         this.labelCounter = 0;
+        this.varTypes.clear();
+
+        const declaredNames = new Set<string>();
+        for (const p of func.params) {
+            this.varTypes.set(p.name, p.varType);
+            declaredNames.add(p.name);
+        }
+        for (const r of func.returns) {
+            this.varTypes.set(r.name, r.varType);
+            declaredNames.add(r.name);
+        }
+        for (const u of func.uses) {
+            const resolvedType: VarType = u.varType ?? (u.inferredType === "int[]" ? "int[]" : "int");
+            this.varTypes.set(u.name, resolvedType);
+            declaredNames.add(u.name);
+        }
 
         const instructions: IRInstruction[] = [];
 
-        // 1. Предусловия (requires -> assume)
         if (func.requires) {
             const cond = this.generateLogic(func.requires, instructions);
             instructions.push({ kind: "assume", cond });
         }
 
-        // 2. Тело функции
         this.generateStatement(func.body, instructions, func);
 
-        // 3. Постусловия (ensures -> assert перед каждым возвратным значением)
-        // Если функция дошла до конца без явного return (или в конце блока)
         const hasReturnAtEnd =
             instructions.length > 0 &&
             instructions[instructions.length - 1]!.kind === "return";
@@ -51,7 +86,6 @@ export class IRGenerator {
                 instructions.push({ kind: "assert", cond });
             }
 
-            // Автоматический возврат результатов (если они есть)
             const returnOps: IROperand[] = func.returns.map((r) => ({
                 kind: "var",
                 name: r.name,
@@ -60,10 +94,23 @@ export class IRGenerator {
             instructions.push({ kind: "return", values: returnOps });
         }
 
+        const paramAndReturnNames = new Set([
+            ...func.params.map((p) => p.name),
+            ...func.returns.map((r) => r.name),
+        ]);
+
+        const locals: { name: string; type: VarType }[] = [];
+        for (const [name, type] of this.varTypes) {
+            if (!paramAndReturnNames.has(name)) {
+                locals.push({ name, type });
+            }
+        }
+
         return {
             name: func.name,
             params: func.params.map((p) => ({ name: p.name, type: p.varType })),
             returns: func.returns.map((r) => ({ name: r.name, type: r.varType })),
+            locals,
             instructions,
         };
     }
@@ -83,15 +130,16 @@ export class IRGenerator {
                 break;
 
             case "AssignmentStmt": {
-                // Вызов функции с множественным возвратом: x, y = fn(...)
                 if (stmt.value.type === "FunctionCall" && stmt.targets.length > 1) {
                     const args = stmt.value.args.map((arg) =>
                         this.generateExpr(arg, instructions)
                     );
-                    const targets: IRDestOperand[] = stmt.targets.map((name) => ({
-                        kind: "var",
-                        name,
-                    }));
+                    const retTypes = this.functionReturnTypes.get(stmt.value.name) ?? [];
+                    const targets: IRDestOperand[] = stmt.targets.map((name, idx) => {
+                        const t = this.varTypes.get(name) ?? retTypes[idx] ?? "int";
+                        this.varTypes.set(name, t);
+                        return { kind: "var", name, type: t };
+                    });
                     instructions.push({
                         kind: "call",
                         targets,
@@ -99,11 +147,17 @@ export class IRGenerator {
                         args,
                     });
                 } else {
-                    // Обычное присваивание одного значения: target = expr
                     const valueOp = this.generateExpr(stmt.value, instructions);
+                    const targetName = stmt.targets[0]!;
+                    const inferred: VarType =
+                        this.varTypes.get(targetName) ??
+                        (stmt.value.inferredType === "int[]" ? "int[]" : "int");
+                    this.varTypes.set(targetName, inferred);
+
                     const target: IRDestOperand = {
                         kind: "var",
-                        name: stmt.targets[0]!,
+                        name: targetName,
+                        type: inferred,
                     };
                     instructions.push({ kind: "assign", target, src: valueOp });
                 }
@@ -188,12 +242,14 @@ export class IRGenerator {
                 return { kind: "const", value: expr.value };
 
             case "VarRef":
+                if (this.formulaEnv?.has(expr.name)) {
+                    return this.formulaEnv.get(expr.name)!;
+                }
                 return {
                     kind: "var",
                     name: expr.name,
-                    type: expr.inferredType === "int[]" ? "int[]" : "int",
+                    type: this.varTypes.get(expr.name) ?? (expr.inferredType === "int[]" ? "int[]" : "int"),
                 };
-
             case "BinaryExpr": {
                 const left = this.generateExpr(expr.left, instructions);
                 const right = this.generateExpr(expr.right, instructions);
@@ -235,9 +291,11 @@ export class IRGenerator {
 
             case "FunctionCall": {
                 const args = expr.args.map((a) => this.generateExpr(a, instructions));
-                const target = this.createTemp(
-                    expr.inferredType === "int[]" ? "int[]" : "int"
-                );
+                const retType =
+                    expr.inferredType === "int[]"
+                        ? "int[]"
+                        : (this.functionReturnTypes.get(expr.name)?.[0] ?? "int");
+                const target = this.createTemp(retType);
                 instructions.push({
                     kind: "call",
                     targets: [target],
@@ -323,15 +381,33 @@ export class IRGenerator {
             }
 
             case "FormulaRef": {
-                const args = logic.args.map((a) => this.generateExpr(a, instructions));
-                const target = this.createTemp();
-                instructions.push({
-                    kind: "call",
-                    targets: [target],
-                    name: logic.name,
-                    args,
-                });
-                return target;
+                const formula = this.formulas.get(logic.name);
+                if (!formula) {
+                    const args = logic.args.map((a) => this.generateExpr(a, instructions));
+                    const target = this.createTemp();
+                    instructions.push({
+                        kind: "call",
+                        targets: [target],
+                        name: logic.name,
+                        args,
+                    });
+                    return target;
+                }
+
+                const evaluatedArgs = logic.args.map((a) => this.generateExpr(a, instructions));
+                const prevEnv = this.formulaEnv;
+                const nextEnv = new Map<string, IROperand>(prevEnv ?? []);
+
+                for (let i = 0; i < formula.params.length; i++) {
+                    nextEnv.set(formula.params[i]!.name, evaluatedArgs[i]!);
+                }
+
+                this.formulaEnv = nextEnv;
+                try {
+                    return this.generateLogic(formula.body, instructions);
+                } finally {
+                    this.formulaEnv = prevEnv;
+                }
             }
 
             case "Quantifier":

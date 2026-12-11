@@ -109,7 +109,8 @@ export type IRInstruction =
 
 export interface IRFunction {
     name: string;
-    params: { name: string, type: VarType }[];
+    params: { name: string; type: VarType }[];
     returns: { name: string; type: VarType }[];
+    locals: { name: string; type: VarType }[];
     instructions: IRInstruction[];
 }

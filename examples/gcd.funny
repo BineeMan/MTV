@@ -1,0 +1,40 @@
+mod(a: int, b: int)
+    requires b > 0
+    returns r: int
+    ensures r >= 0 and r < b
+{
+    r = a - (a / b) * b;
+}
+
+gcdIter(a: int, b: int)
+    requires a > 0 and b > 0
+    returns g: int
+    ensures g > 0
+    uses x, y, rem
+{
+    x = a;
+    y = b;
+    while (y != 0) invariant x > 0 and y >= 0 {
+        rem = mod(x, y);
+        x = y;
+        y = rem;
+    }
+    g = x;
+}
+
+gcdRec(a: int, b: int)
+    requires a >= 0 and b >= 0
+    returns g: int
+{
+    if (b == 0) {
+        g = a;
+    } else {
+        g = gcdRec(b, mod(a, b));
+    }
+}
+
+main() returns iterRes: int, recRes: int
+{
+    iterRes = gcdIter(48, 18);
+    recRes = gcdRec(48, 18);
+}

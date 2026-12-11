@@ -1,0 +1,8 @@
+main() returns r: int
+uses x
+{
+    x = 5;
+    assume x > 100;
+    assert x != 0;
+    r = x + 1;
+}

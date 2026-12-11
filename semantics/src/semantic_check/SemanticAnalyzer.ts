@@ -17,6 +17,7 @@ import type { Symbol } from "./Symbols.js";
 export class SemanticAnalyzer {
     private symbolTable = new SymbolTable();
     private errors: SemanticError[] = [];
+    
 
     public analyzeAndInferModule(module: ModuleNode): SemanticError[] {
         this.errors.length = 0;
@@ -76,11 +77,26 @@ export class SemanticAnalyzer {
                 params: [{ type: 'VarDef', name: 'arr', varType: 'int[]', position: 0 }],
                 returns: [{ type: 'VarDef', name: 'res', varType: 'int', position: 0 }],
                 uses: [],
-                body: {
-                    type: 'BlockStmt',
-                    statements: [],
-                    position: 0
-                },
+                body: { type: 'BlockStmt', statements: [], position: 0 },
+                position: 0
+            }
+        });
+
+        this.symbolTable.define({
+            kind: 'Function',
+            name: 'set',
+            position: 0,
+            node: {
+                type: 'FunctionDecl',
+                name: 'set',
+                params: [
+                    { type: 'VarDef', name: 'arr', varType: 'int[]', position: 0 },
+                    { type: 'VarDef', name: 'idx', varType: 'int', position: 0 },
+                    { type: 'VarDef', name: 'val', varType: 'int', position: 0 }
+                ],
+                returns: [{ type: 'VarDef', name: 'res', varType: 'int[]', position: 0 }],
+                uses: [],
+                body: { type: 'BlockStmt', statements: [], position: 0 },
                 position: 0
             }
         });
@@ -229,6 +245,19 @@ export class SemanticAnalyzer {
         // 1. Случай вызова функции в правой части
         if (assignment.value.type === 'FunctionCall') {
             const funcCall = assignment.value;
+
+            if (funcCall.name === 'set' && assignment.targets.length === 1) {
+                const targetSym = this.symbolTable.lookup(assignment.targets[0]!);
+                if (
+                    targetSym &&
+                    targetSym.kind === 'LocalVariable' &&
+                    targetSym.node.varType === undefined &&
+                    targetSym.node.inferredType === undefined
+                ) {
+                    targetSym.node.inferredType = 'int[]';
+                }
+            }
+            
             this.analyzeFunctionCall(funcCall);
 
             const funSym = this.symbolTable.lookup(funcCall.name);
