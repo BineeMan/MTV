@@ -4,7 +4,7 @@ import { TokenType } from "../../lexer/src/Types/TokenType.js";
 import { rulesFunny, asciiAlphabet } from "../../global/GlobalVars.js";
 import { FunnyParser } from "../../parser/src/Ast/FunnyParser.js";
 import { CFGBuilder } from "../src/CFG/CFGBuilder.js";
-import type { IRInstruction } from "../src/IR/IR.js";
+import type { IRFunction, IRInstruction } from "../src/IR/IR.js";
 import { IRGenerator } from "../src/IR/IRGenerator.js";
 import { LocalOptimizer } from "../src/Optimization/LocalOptimizer.js";
 import { RegisterAllocator } from "../src/Optimization/RegisterAllocator.js";
@@ -16,7 +16,7 @@ function processCode(code: string, optimize: boolean = true) {
     const tokens = lexer.tokenize(code);
     const parser = new FunnyParser(tokens);
     const ast = parser.parse();
-
+    
     const irGenerator = new IRGenerator();
     const functions = irGenerator.generateModule(ast);
     const fn = functions[0]!;
@@ -69,6 +69,7 @@ function processCode(code: string, optimize: boolean = true) {
         rawTempCount: rawTemps.size,
         optTempCount: optTemps.size,
         numColors: allocation.numColors,
+        functions
     };
 }
 
@@ -126,6 +127,7 @@ describe("W4 Pipeline Tests (IR, CFG, Local Optimizations, Liveness & Coloring)"
             expect(result.cfg.blocks.length).toBeGreaterThan(0);
             expect(result.rawInstructionCount).toBeGreaterThan(0);
             expect(result.numColors).toBeGreaterThan(0);
+            
         });
 
         it("должен корректно строить CFG для ветвления (if-else)", () => {
@@ -202,7 +204,7 @@ describe("W4 Pipeline Tests (IR, CFG, Local Optimizations, Liveness & Coloring)"
 
             const unoptimized = processCode(code, false);
             const optimized = processCode(code, true);
-
+        
             // Без оптимизаций:
             // t0 = a + 5
             // t1 = 0 * t0
@@ -213,6 +215,9 @@ describe("W4 Pipeline Tests (IR, CFG, Local Optimizations, Liveness & Coloring)"
             // 0 * t0 упрощается до 0, после чего t0 = a + 5 становится мертвым кодом и удаляется DCE!
 
             expect(optimized.optInstructionCount).toBeLessThan(unoptimized.rawInstructionCount);
+            console.log(optimized.optInstructionCount)
+            console.log(unoptimized.optInstructionCount)
+            
         });
     });
 

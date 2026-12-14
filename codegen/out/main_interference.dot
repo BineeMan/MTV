@@ -1,11 +1,16 @@
 graph "InterferenceGraph" {
   node [shape=circle];
   "var:b" [label="var:b\n(color 0)"];
-  "temp:2" [label="temp:2\n(color 1)"];
+  "var:r" [label="var:r\n(color 1)"];
+  "temp:2" [label="temp:2\n(color 2)"];
   "temp:1" [label="temp:1\n(color 0)"];
+  "temp:4" [label="temp:4\n(color 1)"];
+  "temp:3" [label="temp:3\n(color 1)"];
   "var:a" [label="var:a\n(color 0)"];
-  "var:r" [label="var:r\n(color 0)"];
-  "temp:4" [label="temp:4\n(color 0)"];
-  "temp:3" [label="temp:3\n(color 0)"];
+  "var:b" -- "var:r";
   "var:b" -- "temp:2";
+  "var:b" -- "temp:4";
+  "var:b" -- "temp:3";
+  "var:r" -- "temp:1";
+  "var:r" -- "temp:2";
 }

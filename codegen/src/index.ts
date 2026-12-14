@@ -17,16 +17,14 @@ import { RegisterAllocator } from "./Optimization/RegisterAllocator.js";
 const skipTokens = new Set([TokenType.COMMENT, TokenType.WS]);
 const lexer = new LexerEngine(rulesFunny, asciiAlphabet, skipTokens);
 
-const code = `
-    main(a: int) returns r: int {
+const code = 
+`   main(a: int) returns r: int {
         b = a + 2 * 3;
-        if (b > 10) {
+        while (b > 10) {
             r = b - 5 + 0;
-        } else {
-            r = 0;
-        }
+        } 
     }
-    `;
+`;
 
 const tokens = lexer.tokenize(code);
 const funnyParser = new FunnyParser(tokens);
